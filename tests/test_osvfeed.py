@@ -256,6 +256,21 @@ class IngestAndResolve(unittest.TestCase):
         self.assertEqual(rows[("xx", "1.0-1+deb12u1")]["dateSource"], "advisory")
         self.assertEqual(decisions, {"dsa/dla exists -> high": 1, "default medium": 1, "cvss": 1})
 
+    def test_debian_data_only_advisory_is_not_high(self):
+        recs = [
+            # A DLA with no CVE on tzdata (a timezone data refresh): not a vulnerability, Medium (hidden).
+            record("DLA-4792-1", [affected("Debian:12", "tzdata", fixed("2026c-0+deb12u1"))]),
+            # The same shape on an ordinary source keeps the advisory rule.
+            record("DLA-4793-1", [affected("Debian:12", "xx", fixed("1.0-1+deb12u1"))]),
+            # A real CVE with a score on tzdata still counts by its score.
+            record("DEBIAN-CVE-2026-0025", [affected("Debian:12", "tzdata", fixed("2026d-0+deb12u1"))],
+                   upstream=["CVE-2026-0025"], severity=[{"type": "CVSS_V3", "score": CVSS_CRIT}]),
+        ]
+        archive = {"tzdata": "2026d-0+deb12u1", "xx": "1.0-1+deb12u1"}
+        rows, _, decisions, _, _, _ = self.run_release(DEB, recs, archive, {})
+        self.assertEqual(sorted(rows), [("tzdata", "2026d-0+deb12u1"), ("xx", "1.0-1+deb12u1")])
+        self.assertEqual(decisions, {"data-only source advisory": 1, "dsa/dla exists -> high": 1, "cvss": 1})
+
     def test_ids_merge_and_low_ids_are_left_out(self):
         recs = [
             record("UBUNTU-CVE-2026-0030", [affected("Ubuntu:24.04:LTS", "openssl", fixed("3.0.13-0ubuntu3.7"))],
