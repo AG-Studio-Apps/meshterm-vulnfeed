@@ -37,7 +37,14 @@
   "own build ids (+40402+af9563a3.13 against Red Hat's +24521+219dcfc5.9), which a rebuild host's matcher ignores (review M1). The",
   "same image with httpd pinned at Rocky's +40045+6ce8579b.6 flags exactly httpd: without the rule its id 40045 sorted",
   "above Red Hat's .7 to .9 fixes and hid them. The two synthetic php:8.2 listings (no image) prove the stream rule:",
-  "php:8.3 rows (8.3.36 > 8.2.33) and php:8.1 rows never match a php:8.2 module host."
+  "php:8.3 rows (8.3.36 > 8.2.33) and php:8.1 rows never match a php:8.2 module host.",
+  "2026-12-31: debian:12.0 no longer expects pam. OSV moved the CVE-2025-6020 fix from 1.5.2-6+deb12u2 to deb12u3",
+  "(advisory 2026-11-27, after capture), so no pam row is countable at the capture snapshot any more; hosts on an older",
+  "pam are still flagged by the deb12u3 row (the app does not pin to a capture). alpine:latest (3.24.2) now also flags",
+  "busybox (1.37.0-r31 < r32/r35), musl (1.2.6-r2 < r3) and openssl (3.5.8-r0 < 3.5.9-r1): real fixes landed after",
+  "the capture, checked by hand against the shipped rows; frozen apk images gain hits like this, so refresh the",
+  "fixture when the next ones arrive. stock debian:12 tzdata (2026e < 2026f, DLA-4867-1, no CVE) is no longer a hit:",
+  "data-only sources are not rated High by the DSA/DLA rule (osvfeed.DATA_ONLY_SOURCES)."
  ],
  "cases": [
   {
@@ -73,7 +80,6 @@
     "gnupg2",
     "gnutls28",
     "libcap2",
-    "pam",
     "pcre2",
     "perl",
     "systemd",
@@ -101,6 +107,9 @@
    "release": "alpine-3.24",
    "capture": "2026-11-05",
    "atLeast": [
+    "busybox",
+    "musl",
+    "openssl",
     "zlib"
    ]
   },

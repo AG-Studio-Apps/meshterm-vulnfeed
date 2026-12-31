@@ -965,7 +965,7 @@ def resolve(release, cands, info, archive, baseline, counters, decisions):
             counters["published check skipped (ESM archive needs a token)"] += 1
         kept, rules, best = {}, {}, -1
         for cve in cand.ids:
-            band, rule = severity(release, cve, cand, info)
+            band, rule = severity(release, cve, cand, info, source)
             decisions[rule] += 1
             best = max(best, band)
             if band >= HIGH:
@@ -1006,7 +1006,7 @@ def resolve_apk(release, cands, info, counters, decisions):
             continue
         kept, rules, best = {}, {}, -1
         for cve in cand.ids:
-            band, rule = severity(release, cve, cand, info)
+            band, rule = severity(release, cve, cand, info, source)
             decisions[rule] += 1
             best = max(best, band)
             if band >= HIGH:
@@ -1052,7 +1052,7 @@ def resolve_rpm(release, cands, info, counters, decisions):
             continue
         kept, rules, best = {}, {}, -1
         for cve in cand.ids:
-            band, rule = severity(release, cve, cand, info)
+            band, rule = severity(release, cve, cand, info, source)
             decisions[rule] += 1
             best = max(best, band)
             if band >= HIGH:
@@ -1078,7 +1078,15 @@ def resolve_rpm(release, cands, info, counters, decisions):
     return rows, examples, dropped
 
 
-def severity(release, cve, cand, info):
+# Debian sources whose DSA/DLA updates are data refreshes, not vulnerability fixes: an advisory id with no CVE on
+# one of them must not be rated High by "dsa/dla exists" (Debian 11/12 LTS issue a DLA for every timezone release,
+# which put "High: tzdata" on hosts and failed the stock debian-12 golden from 2026-11-14). A real CVE on these
+# sources still goes through the chain as usual.
+DATA_ONLY_SOURCES = frozenset({"tzdata", "libdatetime-timezone-perl", "distro-info-data", "debian-security-support",
+                               "wireless-regdb"})
+
+
+def severity(release, cve, cand, info, source=None):
     """(band, rule) for one id of one row, by the release family's chain (plan 3.2)."""
     ubuntu, score = info.get(cve, (None, None))
     if release.family == "ubuntu":
@@ -1107,6 +1115,8 @@ def severity(release, cve, cand, info):
     if release.family == "alpine":
         return cvss.MEDIUM, "default medium"
     if cve in cand.advisory_ids:
+        if source in DATA_ONLY_SOURCES and not cve.startswith("CVE-"):
+            return cvss.MEDIUM, "data-only source advisory"
         return HIGH, "dsa/dla exists -> high"
     return cvss.MEDIUM, "default medium"
 
